@@ -642,21 +642,27 @@ struct Button {
   unsigned long waitTime;           // time to wait for next button press
   int8_t        pin;                // pin number
   struct {
-    uint8_t     type          : 6;  // button type (push, long, double, etc.)
-    bool        pressedBefore : 1;  // button was pressed before
-    bool        longPressed   : 1;  // button was long pressed
+    uint8_t     type               : 6;  // button type (push, long, double, etc.)
+    bool        pressedBefore      : 1;  // button was pressed before
+    bool        longPressed        : 1;  // button was long pressed
+    bool        mqttOnly           : 1;  // publish MQTT without local actions
+    bool        invertInput        : 1;  // invert logical digital input
+    bool        mqttStateInit      : 1;  // stateful MQTT-only input is initialized
   };
   uint8_t       macroButton;        // macro/preset to call on button press
   uint8_t       macroLongPress;     // macro/preset to call on long press
   uint8_t       macroDoublePress;   // macro/preset to call on double press
 
-  Button(int8_t p, uint8_t t, uint8_t mB = 0, uint8_t mLP = 0, uint8_t mDP = 0)
+  Button(int8_t p, uint8_t t, uint8_t mB = 0, uint8_t mLP = 0, uint8_t mDP = 0, bool mo = false, bool inv = false)
   : pressedTime(0)
   , waitTime(0)
   , pin(p)
   , type(t)
   , pressedBefore(false)
   , longPressed(false)
+  , mqttOnly(mo)
+  , invertInput(inv)
+  , mqttStateInit(false)
   , macroButton(mB)
   , macroLongPress(mLP)
   , macroDoublePress(mDP) {}

@@ -51,6 +51,7 @@ static void onMqttConnect(bool sessionPresent)
   }
 
   UsermodManager::onMqttConnect(sessionPresent);
+  publishMqttButtonStates();
 
   DEBUG_PRINTLN(F("MQTT ready"));
 

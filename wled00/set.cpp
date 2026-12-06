@@ -315,11 +315,26 @@ void handleSettingsSet(AsyncWebServerRequest *request, byte subPage)
       int offset = i < 10 ? '0' : 'A' - 10;
       char bt[4] = "BT"; bt[2] = offset+i; bt[3] = 0; // button pin (use A,B,C,... if WLED_MAX_BUTTONS>10)
       char be[4] = "BE"; be[2] = offset+i; be[3] = 0; // button type (use A,B,C,... if WLED_MAX_BUTTONS>10)
+      char bmo[5] = "BMO"; bmo[3] = offset+i; bmo[4] = 0;
+      char bin[5] = "BIN"; bin[3] = offset+i; bin[4] = 0;
       int hw_btn_pin = request->hasArg(bt) ? request->arg(bt).toInt() : -1;
+      uint8_t hw_btn_type = request->arg(be).toInt();
+      if (i < (int)buttons.size() && isStatefulButtonType(buttons[i].type) && buttons[i].mqttOnly &&
+          (!isDigitalButtonType(hw_btn_type) || !request->hasArg(bmo) || buttons[i].pin != hw_btn_pin ||
+           buttons[i].type != hw_btn_type || buttons[i].invertInput != request->hasArg(bin))) {
+        requestMqttButtonStateCleanup(i);
+      }
       if (i >= buttons.size()) buttons.emplace_back(hw_btn_pin, request->arg(be).toInt()); // add button to vector
       else {
         buttons[i].pin  = hw_btn_pin;
         buttons[i].type = request->arg(be).toInt();
+      }
+      if (isDigitalButtonType(buttons[i].type)) {
+        buttons[i].mqttOnly = request->hasArg(bmo);
+        buttons[i].invertInput = request->hasArg(bin);
+      } else {
+        buttons[i].mqttOnly = false;
+        buttons[i].invertInput = false;
       }
       if (buttons[i].pin >= 0 && PinManager::allocatePin(buttons[i].pin, false, PinOwner::Button)) {
         #ifdef ARDUINO_ARCH_ESP32

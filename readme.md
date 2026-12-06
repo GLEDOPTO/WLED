@@ -63,6 +63,15 @@ Originally created by [Aircoookie](https://github.com/Aircoookie), now maintaine
 - Well-documented [JSON API](https://kno.wled.ge/interfaces/json-api/)
 - Licensed under the **EUPL v1.2**
 
+### Garage digital button options
+
+The `feature/garage-v16-clean` implementation adds per-digital-input configuration for:
+
+- **MQTT only**: publishes supported button events without starting presets, changing LEDs or brightness, interrupting playlists, triggering factory/AP actions, or forwarding button handling to usermods.
+- **Invert input**: inverts logical digital input evaluation and MQTT state, while leaving analog inputs unchanged.
+
+Both settings are stored per button in `cfg.json` under `hw.btn.ins[].mqtt` and `hw.btn.ins[].invert`. They default to `false` and are unavailable for analog inputs.
+
 ## 📲 Quick start guide and documentation
 
 See the [documentation at kno.wled.ge](https://kno.wled.ge)!

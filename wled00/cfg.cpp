@@ -358,7 +358,11 @@ bool deserializeConfig(JsonObject doc, bool fromFS) {
   JsonArray hw_btn_ins = btn_obj["ins"];
   if (!hw_btn_ins.isNull()) {
     // deallocate existing button pins
-    for (const auto &button : buttons) PinManager::deallocatePin(button.pin, PinOwner::Button); // does nothing if trying to deallocate a pin with PinOwner != Button
+    for (size_t b = 0; b < buttons.size(); b++) {
+      const auto &button = buttons[b];
+      if (button.mqttOnly && isStatefulButtonType(button.type)) requestMqttButtonStateCleanup(static_cast<uint8_t>(b));
+      PinManager::deallocatePin(button.pin, PinOwner::Button); // does nothing if trying to deallocate a pin with PinOwner != Button
+    }
     buttons.clear(); // clear existing buttons
     unsigned s = 0;
     for (JsonObject btn : hw_btn_ins) {
@@ -407,7 +411,13 @@ bool deserializeConfig(JsonObject doc, bool fromFS) {
         uint8_t press       = hw_btn_ins_0_macros[0] | 0;
         uint8_t longPress   = hw_btn_ins_0_macros[1] | 0;
         uint8_t doublePress = hw_btn_ins_0_macros[2] | 0;
-        buttons.emplace_back(pin, type, press, longPress, doublePress); // add button to vector
+        bool mqttOnly = btn["mqtt"] | false;
+        bool invertInput = btn["invert"] | false;
+        if (!isDigitalButtonType(type)) {
+          mqttOnly = false;
+          invertInput = false;
+        }
+        buttons.emplace_back(pin, type, press, longPress, doublePress, mqttOnly, invertInput); // add button to vector
       }
       if (++s >= WLED_MAX_BUTTONS) break; // max buttons reached
     }
@@ -1033,6 +1043,8 @@ void serializeConfig(JsonObject root) {
     hw_btn_ins_0_macros.add(button.macroButton);
     hw_btn_ins_0_macros.add(button.macroLongPress);
     hw_btn_ins_0_macros.add(button.macroDoublePress);
+    hw_btn_ins_0["mqtt"] = button.mqttOnly;
+    hw_btn_ins_0["invert"] = button.invertInput;
   }
 
   hw_btn[F("tt")] = touchThreshold;

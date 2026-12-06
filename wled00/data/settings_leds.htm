@@ -681,13 +681,24 @@ Swap: <select id="xw${s}" name="XW${s}">
 		}
 
 		// get pin dropdown flags for button type: touch=2, ADC=4, any=0
+		function isDigitalBtnType(t) { return t==2 || t==3 || t==4 || t==5 || t==6 || t==9; }
 		function btnPinFlags(t) { return (t==6||t==9) ? 2 : (t==7||t==8) ? 4 : 0; }
 		function btnPinDd(s) {
 			let t = parseInt(d.Sf["BE"+s].value);
 			makePinSelect("BT"+s, btnPinFlags(t));
+			let mqttOnly = gId("BMO"+s);
+			let invertInput = gId("BIV"+s);
+			let supported = isDigitalBtnType(t);
+			mqttOnly.disabled = !supported;
+			invertInput.disabled = !supported;
+			gId("BOPT"+s).style.display = supported ? "" : "none";
+			if (!supported) {
+				mqttOnly.checked = false;
+				invertInput.checked = false;
+			}
 			d.Sf.querySelectorAll("select.pin").forEach(e => pinUpd(e));
 		}
-		function addBtn(i,p,t) {
+		function addBtn(i,p,t,mqttOnly,invertInput) {
 			var b = gId("btns");
 			var s = chrID(i);
 			var c = `<div id="btn${i}">#${i} GPIO: <input type="number" name="BT${s}" onchange="UI()" min="-1" max="${d.max_gpio}" class="xs" value="${p}">`;
@@ -702,8 +713,13 @@ Swap: <select id="xw${s}" name="XW${s}">
 			c += `<option value="8" ${t==8?"selected":""}>Analog inverted</option>`;
 			c += `<option value="9" ${t==9?"selected":""}>Touch (switch)</option>`;
 			c += `</select>`;
+			c += `<span id="BOPT${s}" style="margin-left:8px;">`;
+			c += `<label><input type="checkbox" id="BMO${s}" name="BMO${s}" ${mqttOnly?"checked":""}> MQTT only</label>`;
+			c += ` <label><input type="checkbox" id="BIV${s}" name="BIN${s}" ${invertInput?"checked":""}> Invert input</label>`;
+			c += `</span>`;
 			c += `<span style="cursor: pointer;" onclick="off('BT${s}')">&nbsp;&#x2715;</span><br></div>`;
 			b.insertAdjacentHTML("beforeend", c);
+			btnPinDd(s);
 			btnBtn();
 			pinDropdowns();
 			UI();
@@ -797,7 +813,7 @@ Swap: <select id="xw${s}" name="XW${s}">
 					if (b) {
 						if (Array.isArray(b.ins)) gId("btns").innerHTML = "";
 						b.ins.forEach((v,i,a)=>{
-							addBtn(i,v.pin[0],v.type);
+							addBtn(i,v.pin[0],v.type,v.mqtt||false,v.invert||false);
 						});
 						d.getElementsByName("TT")[0].value = b.tt;
 					}
@@ -1089,7 +1105,7 @@ Swap: <select id="xw${s}" name="XW${s}">
 		<div id="btn_wrap">
 			<div id="btns"></div>
 			<hr class="sml">
-			<button type="button" id="btn_add" onclick="addBtn(gId('btns').children.length,-1,0)">+</button>
+			<button type="button" id="btn_add" onclick="addBtn(gId('btns').children.length,-1,0,false,false)">+</button>
 			<button type="button" id="btn_rem" onclick="remBtn()">-</button>
 		</div>
 		Disable internal pull-up/down: <input type="checkbox" name="IP"><br>
