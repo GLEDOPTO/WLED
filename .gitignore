@@ -18,7 +18,7 @@ __pycache__/
 /docs/ignore/
 
 esp01-update.sh
-platformio_override.ini
+# platformio_override.ini
 AGENTS.local.md
 platformio_release.ini
 replace_fs.py
